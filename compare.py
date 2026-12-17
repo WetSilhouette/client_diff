@@ -1,4 +1,4 @@
-"""Compare vehicle stats of two clients and write report.html (new and changed vehicles only)."""
+"""Compare vehicle stats of two clients and write report.html (Russian) and report.en.html (new and changed vehicles only)."""
 import base64, gettext, glob, json, os, re, struct, sys, zipfile
 
 VEHICLE = re.compile(r'^scripts/item_defs/vehicles/(\w+)/(\w+)\.xml$')
@@ -203,15 +203,48 @@ def verdict(path, old, new):
         better = not better
     return 'good' if better else 'bad'
 
+LANG = 'ru'
+EN = {
+    'Китай': 'China', 'Чехословакия': 'Czechoslovakia', 'Франция': 'France', 'Германия': 'Germany',
+    'Италия': 'Italy', 'Япония': 'Japan', 'Польша': 'Poland', 'Швеция': 'Sweden',
+    'Великобритания': 'UK', 'США': 'USA', 'СССР': 'USSR',
+    'открывает': 'unlocks', 'машину': 'vehicle', 'опыт за исследование': 'research XP',
+    'Ходовая': 'Suspension', 'Двигатель': 'Engine', 'Радиостанция': 'Radio', 'Топливный бак': 'Fuel tank',
+    'Башня': 'Turret', 'Орудие': 'Gun', 'Снаряд': 'Shell', 'Корпус': 'Hull', 'Броня': 'Armor',
+    'Макс. скорость': 'Top speed', 'вперёд': 'forward', 'назад': 'reverse', 'Маскировка': 'Concealment',
+    'в движении': 'moving', 'на месте': 'stationary', 'при выстреле': 'when firing', 'прочность': 'HP',
+    'масса': 'weight', 'мощность': 'power', 'шанс пожара': 'fire chance',
+    'скорость поворота': 'traverse speed', 'обзор': 'view range', 'перезарядка': 'reload time',
+    'сведение': 'aiming time', 'разброс': 'dispersion', 'Стабилизация': 'Stabilization',
+    'боекомплект': 'ammo capacity', 'бронепробитие': 'penetration', 'Урон': 'Damage',
+    'по модулям': 'to modules', 'скорость': 'speed', 'калибр': 'caliber', 'цена': 'price', 'уровень': 'tier',
+    'Экипаж': 'Crew', 'Барабан': 'Clip', 'количество': 'count', 'темп': 'rate', 'Углы наклона': 'Pitch limits',
+    'вверх': 'elevation', 'вниз': 'depression', 'углы поворота': 'traverse limits',
+    'сопротивление грунта': 'terrain resistance', 'грузоподъёмность': 'load limit',
+    'стоимость ремонта': 'repair cost', 'восстановление прочности': 'repaired HP',
+    'после выстрела': 'after firing', 'при движении': 'moving', 'при повороте': 'hull traverse',
+    'при повороте башни': 'turret traverse',
+    'добавлено': 'added', 'удалено': 'removed', 'было': 'present', ' (осадный режим)': ' (siege mode)',
+    'Прочность': 'Hit points', 'Бронепробитие': 'Penetration', 'Перезарядка, с': 'Reload, s',
+    'Снарядов в барабане': 'Shells per clip', 'Урон в минуту (без экипажа)': 'DPM (no crew)',
+    'Сведение, с': 'Aiming time, s', 'Разброс на 100 м': 'Dispersion at 100 m',
+    'Скорость вперёд, км/ч': 'Top speed, km/h', 'Скорость назад, км/ч': 'Reverse speed, km/h',
+    'Мощность двигателя, л.с.': 'Engine power, hp', 'Поворот ходовой, °/с': 'Hull traverse, °/s',
+    'Поворот башни, °/с': 'Turret traverse, °/s', 'Обзор, м': 'View range, m',
+}
+
+def tr(text):
+    return EN.get(text, text) if LANG == 'en' else text
+
 def label(path, names):
     parts = []
     for i, k in enumerate(path):
         if i and path[i - 1] in ('chassis', 'engines', 'radios', 'fuelTanks', 'turrets0', 'guns', 'shots'):
             parts[-1] += ' «%s»' % names.get(k, k)
         elif path[0] == 'turrets0' and k == 'guns':
-            parts = ['Орудие']  # the turret name adds nothing before a gun
+            parts = [tr('Орудие')]  # the turret name adds nothing before a gun
         else:
-            parts.append(LABELS.get(k, k))
+            parts.append(tr(LABELS.get(k, k)))
     return ' → '.join(parts)
 
 def show(v):
@@ -219,7 +252,7 @@ def show(v):
         return ' '.join(show(x) for x in v)
     if isinstance(v, float):
         return '%g' % v
-    return {True: 'да', False: 'нет'}[v] if isinstance(v, bool) else str(v)
+    return {True: ('yes' if LANG == 'en' else 'да'), False: ('no' if LANG == 'en' else 'нет')}[v] if isinstance(v, bool) else str(v)
 
 def module_names(client, vehicle):
     names = {}
@@ -270,7 +303,7 @@ def summary(v):
         ('Поворот башни, °/с', get(turret, 'rotationSpeed')),
         ('Обзор, м', get(turret, 'circularVisionRadius')),
     ]
-    return {k: round(x, 3) for k, x in rows if x is not None}
+    return {tr(k): round(x, 3) for k, x in rows if x is not None}
 
 def compare(old, new):
     old_set, result = old.vehicles(), []
@@ -278,7 +311,7 @@ def compare(old, new):
         cur = new.vehicle(nation, tag)
         if 'hull' not in cur:
             continue
-        item = {'nation': NATIONS.get(nation, nation), 'tag': tag, 'status': 'new', 'changes': []}
+        item = {'nation': tr(NATIONS.get(nation, nation)), 'tag': tag, 'status': 'new', 'changes': []}
         if (nation, tag) in old_set:
             prev = old.vehicle(nation, tag)
             a, b = flatten(prev), flatten(cur)
@@ -289,8 +322,8 @@ def compare(old, new):
                 for p in sorted(paths):
                     if not any(p[:len(w)] == w for w in whole):
                         whole.append(p)
-                        item['changes'].append([label(p, names), '—' if word == 'добавлено' else 'было',
-                                                'добавлено' if word == 'добавлено' else 'удалено', ''])
+                        item['changes'].append([label(p, names), '—' if word == 'добавлено' else tr('было'),
+                                                tr(word), ''])
             for p in sorted(set(a) | set(b)):
                 if a.get(p) != b.get(p) and not any(p[:len(w)] == w for w in whole):
                     item['changes'].append([label(p, names), show(a[p]) if p in a else '—',
@@ -303,7 +336,7 @@ def compare(old, new):
 
         base = tag.replace('_siege_mode', '')
         info = new.xml(nation + '/list.xml').get(base, {})
-        item['name'] = new.text(info.get('userString'), base) + (' (осадный режим)' if base != tag else '')
+        item['name'] = new.text(info.get('userString'), base) + (tr(' (осадный режим)') if base != tag else '')
         item['level'] = num(info.get('level'))
         result.append(item)
     return result
@@ -322,9 +355,6 @@ def main():
     old, new = (Client(os.path.expanduser(p)) for p in sys.argv[1:3])
     here = os.path.dirname(os.path.abspath(__file__))
     out = os.path.expanduser(sys.argv[3]) if len(sys.argv) == 4 else os.path.join(here, 'report.html')
-    items = compare(old, new)
-    codes = {v: k for k, v in NATIONS.items()}
-    add_icons(new.root, items, [(codes.get(i['nation'], i['nation']), i['tag']) for i in items])
     versions = []
     for c in (old, new):
         try:
@@ -332,13 +362,21 @@ def main():
                 versions.append(re.search(r'<version>\s*(.*?)\s*</version>', f.read())[1])
         except (OSError, TypeError):
             versions.append(os.path.basename(c.root))
-    data = json.dumps({'versions': versions, 'vehicles': items}, ensure_ascii=False).replace('<', '\\u003c')
     with open(os.path.join(here, 'ui.html'), encoding='utf-8') as f:
-        page = f.read().replace('/*DATA*/null', data)
-    with open(out, 'w', encoding='utf-8') as f:
-        f.write(page)
-    new_count = sum(i['status'] == 'new' for i in items)
-    print('%d new, %d changed -> %s' % (new_count, len(items) - new_count, out))
+        template = f.read()
+
+    global LANG
+    stem, ext = os.path.splitext(out)
+    for LANG, target in (('ru', out), ('en', stem + '.en' + ext)):
+        items = compare(old, new)
+        codes = {tr(v): k for k, v in NATIONS.items()}
+        add_icons(new.root, items, [(codes.get(i['nation'], i['nation']), i['tag']) for i in items])
+        data = json.dumps({'lang': LANG, 'versions': versions, 'vehicles': items},
+                          ensure_ascii=False).replace('<', '\\u003c')
+        with open(target, 'w', encoding='utf-8') as f:
+            f.write(template.replace('/*DATA*/null', data))
+        new_count = sum(i['status'] == 'new' for i in items)
+        print('%d new, %d changed -> %s' % (new_count, len(items) - new_count, target))
 
 if __name__ == '__main__':
     main()

@@ -68,7 +68,7 @@ The 600x450 images are also copied into one folder, `icons/600x450/<nation>-<tag
 python3 -I compare.py <old_client> <new_client> [report.html]
 ```
 
-Writes `report.html` next to the script (or to the given path). It is a single offline page; `ui.html` is its template. The interface is in Russian.
+Writes `report.html` (Russian) and `report.en.html` (English) next to the script, or to the given path and its `.en.html` twin. Each is a single offline page; `ui.html` is their template.
 
 - Only new vehicles and vehicles with at least one changed value are listed. Siege mode is a separate entry.
 - You can search by name and filter by status, nation and tier.

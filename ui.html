@@ -45,6 +45,17 @@ tr.bad td:last-child::after{content:' ✗'}
 <main id="card"></main>
 <script>
 const DATA = /*DATA*/null;
+const EN = {
+  'Сравнение техники': 'Vehicle comparison', 'Поиск по названию': 'Search by name',
+  'Новые и изменённые': 'New and changed', 'Только новые': 'New only', 'Только изменённые': 'Changed only',
+  'Все нации': 'All nations', 'Все уровни': 'All tiers', 'Уровень ': 'Tier ', 'уровень ': 'tier ', ' · ур. ': ' · tier ',
+  'Ничего не найдено.': 'Nothing found.', 'новая машина': 'new vehicle', 'изменена': 'changed',
+  '✓ зелёный: стало лучше · ✗ красный: стало хуже · без цвета: оценка неоднозначна': '✓ green: better · ✗ red: worse · no colour: no clear direction',
+  'Основные характеристики (топовая комплектация, без экипажа)': 'Key stats (top configuration, no crew)',
+  'Параметр': 'Parameter', 'Значение': 'Value', 'Было': 'Old', 'Стало': 'New', 'Все изменения (': 'All changes (',
+  'Машин: ': 'Vehicles: ', 'новая': 'new', 'изменений: ': 'changes: '
+};
+const tr = s => DATA.lang === 'en' ? EN[s] || s : s;
 const $ = id => document.getElementById(id);
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; };
 let selected = null;
@@ -53,17 +64,17 @@ function fill(id, values, text) {
   values.forEach(v => { const o = el('option', text ? text(v) : v); o.value = v; $(id).append(o); });
 }
 fill('nation', [...new Set(DATA.vehicles.map(v => v.nation))].sort());
-fill('level', [...new Set(DATA.vehicles.map(v => v.level).filter(Boolean))].sort((a, b) => a - b), v => 'Уровень ' + v);
+fill('level', [...new Set(DATA.vehicles.map(v => v.level).filter(Boolean))].sort((a, b) => a - b), v => tr('Уровень ') + v);
 
 function table(head, rows) {
   const t = el('table'), h = el('tr');
-  head.forEach(x => h.append(el('th', x)));
+  head.forEach(x => h.append(el('th', tr(x))));
   t.append(h);
   rows.forEach(([cells, cls]) => { const r = el('tr', undefined, cls || ''); cells.forEach(c => r.append(el('td', c))); t.append(r); });
   return t;
 }
 
-const LOWER = ['Перезарядка, с', 'Сведение, с', 'Разброс на 100 м'];
+const LOWER = ['Перезарядка, с', 'Сведение, с', 'Разброс на 100 м', 'Reload, s', 'Aiming time, s', 'Dispersion at 100 m'];
 function verdict(key, a, b) {
   if (a === b) return '';
   if (a === undefined || b === undefined) return 'diff';
@@ -73,18 +84,18 @@ function verdict(key, a, b) {
 function card(v) {
   const c = $('card');
   c.replaceChildren();
-  if (!v) { c.append(el('p', 'Ничего не найдено.')); return; }
+  if (!v) { c.append(el('p', tr('Ничего не найдено.'))); return; }
   c.append(el('h1', v.name));
-  c.append(el('div', [v.nation, v.level && 'уровень ' + v.level, v.status === 'new' ? 'новая машина' : 'изменена', v.tag].filter(Boolean).join(' · ')));
-  if (v.status === 'changed') c.append(el('p', '✓ зелёный: стало лучше · ✗ красный: стало хуже · без цвета: оценка неоднозначна', 'legend'));
-  c.append(el('h2', 'Основные характеристики (топовая комплектация, без экипажа)'));
+  c.append(el('div', [v.nation, v.level && tr('уровень ') + v.level, tr(v.status === 'new' ? 'новая машина' : 'изменена'), v.tag].filter(Boolean).join(' · ')));
+  if (v.status === 'changed') c.append(el('p', tr('✓ зелёный: стало лучше · ✗ красный: стало хуже · без цвета: оценка неоднозначна'), 'legend'));
+  c.append(el('h2', tr('Основные характеристики (топовая комплектация, без экипажа)')));
   const before = v.before || {};
   const keys = [...new Set([...Object.keys(before), ...Object.keys(v.after)])];
   const val = x => x === undefined ? '—' : String(x);
   if (v.status === 'new') c.append(table(['Параметр', 'Значение'], keys.map(k => [[k, val(v.after[k])], ''])));
   else c.append(table(['Параметр', 'Было', 'Стало'], keys.map(k => [[k, val(before[k]), val(v.after[k])], verdict(k, before[k], v.after[k])])));
   if (v.changes.length) {
-    c.append(el('h2', 'Все изменения (' + v.changes.length + ')'));
+    c.append(el('h2', tr('Все изменения (') + v.changes.length + ')'));
     c.append(table(['Параметр', 'Было', 'Стало'], v.changes.map(r => [r.slice(0, 3), 'diff ' + r[3]])));
   }
 }
@@ -97,19 +108,25 @@ function render() {
     (!$('nation').value || v.nation === $('nation').value) &&
     (!$('level').value || String(v.level) === $('level').value));
   if (!shown.includes(selected)) selected = shown[0] || null;
-  $('count').textContent = 'Машин: ' + shown.length + ' · ' + DATA.versions.join(' → ');
+  $('count').textContent = tr('Машин: ') + shown.length + ' · ' + DATA.versions.join(' → ');
   $('list').replaceChildren(...shown.map(v => {
     const b = el('button', undefined, 'row');
     b.setAttribute('aria-selected', v === selected);
     if (v.icon) { const i = el('img'); i.src = v.icon; i.alt = ''; b.append(i); } else b.append(el('span', '', 'ph'));
     const t = el('span', v.name);
-    t.append(el('small', v.nation + (v.level ? ' · ур. ' + v.level : '')));
-    t.append(el('small', v.status === 'new' ? 'новая' : 'изменений: ' + v.changes.length, v.status === 'new' ? 'new' : ''));
+    t.append(el('small', v.nation + (v.level ? tr(' · ур. ') + v.level : '')));
+    t.append(el('small', v.status === 'new' ? tr('новая') : tr('изменений: ') + v.changes.length, v.status === 'new' ? 'new' : ''));
     b.append(t);
     b.onclick = () => { selected = v; const y = $('list').scrollTop; render(); $('list').scrollTop = y; };
     return b;
   }));
   card(selected);
+}
+if (DATA.lang === 'en') {
+  document.documentElement.lang = 'en';
+  document.title = tr(document.title);
+  $('q').placeholder = tr($('q').placeholder);
+  document.querySelectorAll('option').forEach(o => o.textContent = tr(o.textContent));
 }
 ['q', 'status', 'nation', 'level'].forEach(id => $(id).addEventListener('input', render));
 render();
