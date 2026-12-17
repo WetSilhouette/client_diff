@@ -76,6 +76,10 @@ Writes `report.html` (Russian) and `report.en.html` (English) next to the script
 - The list of all changes includes shared modules and shells. Some parameter names are left as in the game files.
 - Looks, sounds and track physics are filtered out.
 
+### New vehicles list
+
+Each run also writes `added_vehicles.txt` next to the script: every new vehicle with its tag, nation, class, tier, game tags and key stats, in English. `added_vehicles_short.txt` is a compact list to paste into Discord: name, tier, class and subclass (from the `role_*` tag), grouped by nation.
+
 ### Colours
 
 Green ✓ means better, red ✗ worse. More is better except for reload, aiming, dispersion and stabilisation, other times and delays, weight, fire chance, costs and terrain resistance. Changes with no clear direction stay uncoloured. The rules for the full list are `verdict()` in `compare.py`; for the top table they are `LOWER` in `ui.html`.

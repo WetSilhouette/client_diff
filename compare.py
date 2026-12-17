@@ -341,6 +341,41 @@ def compare(old, new):
         result.append(item)
     return result
 
+CLASSES = {'lightTank': 'light_tank', 'mediumTank': 'medium_tank', 'heavyTank': 'heavy_tank',
+           'AT-SPG': 'tank_destroyer', 'SPG': 'spg'}
+
+def export_new(new, items, path):
+    """One text file listing every new vehicle: nation, class, tier, tags and key stats."""
+    codes = {EN.get(v, v): k for k, v in NATIONS.items()}
+    added = [i for i in items if i['status'] == 'new' and not i['tag'].endswith('_siege_mode')]
+    blocks, short = [], []
+    for item in added:
+        nation = codes.get(item['nation'], item['nation'])
+        listed = as_dict(new.xml(nation + '/list.xml').get(item['tag'], {}))
+        tags = str(listed.get('tags', '')).split()
+        kind = next((CLASSES[t] for t in tags if t in CLASSES), 'unknown')
+        lines = [item['name'], '  tag: %s:%s' % (nation, item['tag']), '  nation: %s' % item['nation'],
+                 '  class: %s' % kind, '  tier: %s' % item['level'], '  game tags: %s' % ' '.join(tags)]
+        lines += ['  %s: %s' % (k, show(v)) for k, v in item['after'].items()]
+        blocks.append((item['nation'], kind, item['level'] or 0, '\n'.join(lines)))
+        role = next((t.split('_', 2)[2] for t in tags if t.startswith('role_') and t.count('_') > 1), '')
+        role = {'break': 'breakthrough'}.get(role, role)
+        short.append((item['nation'], item['level'] or 0, item['name'],
+                      ' | '.join([item['name'], 'tier %s' % item['level'], kind.replace('_', ' ')]
+                                 + ([role] if role else []))))
+    with open(path, 'w', encoding='utf-8') as f:
+        f.write('New vehicles: %d\nStats: top configuration, no crew.\n\n' % len(added))
+        f.write('\n\n'.join(b[3] for b in sorted(blocks)) + '\n')
+    # compact list grouped by nation, for pasting into Discord
+    groups = {}
+    for nation, _, _, line in sorted(short):
+        groups.setdefault(nation, []).append('- ' + line)
+    short_path = os.path.splitext(path)[0] + '_short.txt'
+    with open(short_path, 'w', encoding='utf-8') as f:
+        f.write('**New vehicles (%d)**\n\n' % len(added))
+        f.write('\n\n'.join('**%s**\n%s' % (n, '\n'.join(v)) for n, v in groups.items()) + '\n')
+    print('%d new vehicles -> %s, %s' % (len(added), path, short_path))
+
 def add_icons(root, items, ids):
     packs = [zipfile.ZipFile(p) for p in sorted(glob.glob(glob.escape(root) + '/res/packages/gui-part*.pkg'))]
     index = {n: z for z in packs for n in z.namelist()}
@@ -377,6 +412,7 @@ def main():
             f.write(template.replace('/*DATA*/null', data))
         new_count = sum(i['status'] == 'new' for i in items)
         print('%d new, %d changed -> %s' % (new_count, len(items) - new_count, target))
+    export_new(new, items, os.path.join(here, 'added_vehicles.txt'))  # items are English here
 
 if __name__ == '__main__':
     main()
