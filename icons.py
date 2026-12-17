@@ -21,17 +21,18 @@ def main():
         sys.exit('usage: icons.py <old_client> <new_client> [output_folder]')
     old, new = (os.path.expanduser(p) for p in sys.argv[1:3])
     out = os.path.expanduser(sys.argv[3]) if len(sys.argv) == 4 else \
-        os.path.join(os.path.dirname(os.path.abspath(__file__)), 'icons')
+        os.path.join(os.path.dirname(os.path.abspath(__file__)), 'output', 'icons')
     added = sorted(vehicles(new) - vehicles(old))
 
     # path inside a package -> path inside the output folder
     wanted = {}
     for nation, tag in added:
         name = '%s-%s' % (nation, tag)
+        folder = '%s/%s' % (nation, tag)
         for kind, sub in (('big', ''), ('small', 'small/'), ('contour', 'contour/')):
-            wanted['gui/maps/icons/vehicle/%s%s.png' % (sub, name)] = '%s/%s.png' % (name, kind)
+            wanted['gui/maps/icons/vehicle/%s%s.png' % (sub, name)] = '%s/%s.png' % (folder, kind)
         for size in SIZES:
-            wanted['gui/maps/shop/vehicles/%s/%s.png' % (size, tag)] = '%s/shop_%s.png' % (name, size)
+            wanted['gui/maps/shop/vehicles/%s/%s.png' % (size, tag)] = '%s/shop_%s.png' % (folder, size)
 
     saved = set()
     for pkg in packages(new, 'gui-part*.pkg'):
@@ -43,13 +44,13 @@ def main():
                     f.write(z.read(n))
                 saved.add(wanted[n])
                 if '/600x450/' in n:  # extra copy: all large shop images in one folder
-                    flat = os.path.join(out, '600x450', os.path.dirname(wanted[n]) + '.png')
+                    flat = os.path.join(out, '600x450', os.path.dirname(wanted[n]).replace('/', '-') + '.png')
                     os.makedirs(os.path.dirname(flat), exist_ok=True)
                     shutil.copyfile(target, flat)
 
     for nation, tag in added:
         name = '%s-%s' % (nation, tag)
-        print('%-40s %d icons' % (name, sum(s.startswith(name + '/') for s in saved)))
+        print('%-40s %d icons' % (name, sum(s.startswith('%s/%s/' % (nation, tag)) for s in saved)))
     print('%d new vehicles, %d icons saved to %s' % (len(added), len(saved), out))
 
 if __name__ == '__main__':

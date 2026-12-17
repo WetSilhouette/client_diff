@@ -22,10 +22,20 @@ S="/Users/silhouette/projects/wotmods/scripts/client_diff"
 python3 -I "$S/diff.py" "$G/World_of_Tanks_EU" "$G/World_of_Tanks_CT"
 python3 -I "$S/icons.py" "$G/World_of_Tanks_EU" "$G/World_of_Tanks_CT"
 python3 -I "$S/compare.py" "$G/World_of_Tanks_EU" "$G/World_of_Tanks_CT"
-open "$S/report.html"
+open "$S/output/reports/report.html"
 ```
 
 `~` is not expanded inside quotes, so use `"$HOME/..."`.
+
+## Output folder
+
+```
+output/
+  diff/      file lists and new strings
+  icons/     <nation>/<tag>/ and 600x450/
+  lists/     added_vehicles.txt, added_vehicles_short.txt
+  reports/   report.html, report.en.html
+```
 
 ## diff.py
 
@@ -33,7 +43,7 @@ open "$S/report.html"
 python3 -I diff.py <old_client> <new_client>
 ```
 
-The terminal shows file counts, new packages, new, changed and removed vehicle files, and the number of new text strings. These files are written next to the script and overwritten on every run:
+The terminal shows file counts, new packages, new, changed and removed vehicle files, and the number of new text strings. These files are written to `output/diff/` and overwritten on every run:
 
 | File | Content |
 |---|---|
@@ -53,14 +63,14 @@ The terminal shows file counts, new packages, new, changed and removed vehicle f
 python3 -I icons.py <old_client> <new_client> [output_folder]
 ```
 
-Saves to `icons/<nation>-<tag>/` next to the script unless an output folder is given:
+Saves to `output/icons/<nation>/<tag>/` unless an output folder is given:
 
 | File | Icon |
 |---|---|
 | `big.png`, `small.png`, `contour.png` | in-game vehicle icons |
 | `shop_180x135.png`, `shop_360x270.png`, `shop_600x450.png` | shop images |
 
-The 600x450 images are also copied into one folder, `icons/600x450/<nation>-<tag>.png`. Some vehicles may lack some or all icons. Existing files with the same names are overwritten.
+The 600x450 images are also copied into one folder, `output/icons/600x450/<nation>-<tag>.png`. Some vehicles may lack some or all icons. Existing files with the same names are overwritten.
 
 ## compare.py
 
@@ -68,7 +78,7 @@ The 600x450 images are also copied into one folder, `icons/600x450/<nation>-<tag
 python3 -I compare.py <old_client> <new_client> [report.html]
 ```
 
-Writes `report.html` (Russian) and `report.en.html` (English) next to the script, or to the given path and its `.en.html` twin. Each is a single offline page; `ui.html` is their template.
+Writes `report.html` (Russian) and `report.en.html` (English) to `output/reports/`, or to the given path and its `.en.html` twin. Each is a single offline page; `ui.html` is their template.
 
 - Only new vehicles and vehicles with at least one changed value are listed. Siege mode is a separate entry.
 - You can search by name and filter by status, nation and tier.
@@ -78,7 +88,7 @@ Writes `report.html` (Russian) and `report.en.html` (English) next to the script
 
 ### New vehicles list
 
-Each run also writes `added_vehicles.txt` next to the script: every new vehicle with its tag, nation, class, tier, game tags and key stats, in English. `added_vehicles_short.txt` is a compact list to paste into Discord: name, tier, class and subclass (from the `role_*` tag), grouped by nation.
+Each run also writes `output/lists/added_vehicles.txt`: every new vehicle with its tag, nation, class, tier, game tags and key stats, in English. `added_vehicles_short.txt` is a compact list to paste into Discord: name, tier, class and subclass (from the `role_*` tag), grouped by nation.
 
 ### Colours
 

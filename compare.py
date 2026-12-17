@@ -389,7 +389,10 @@ def main():
         sys.exit('usage: compare.py <old_client> <new_client> [report.html]')
     old, new = (Client(os.path.expanduser(p)) for p in sys.argv[1:3])
     here = os.path.dirname(os.path.abspath(__file__))
-    out = os.path.expanduser(sys.argv[3]) if len(sys.argv) == 4 else os.path.join(here, 'report.html')
+    out = os.path.expanduser(sys.argv[3]) if len(sys.argv) == 4 else os.path.join(here, 'output', 'reports', 'report.html')
+    lists = os.path.join(here, 'output', 'lists')
+    os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
+    os.makedirs(lists, exist_ok=True)
     versions = []
     for c in (old, new):
         try:
@@ -412,7 +415,7 @@ def main():
             f.write(template.replace('/*DATA*/null', data))
         new_count = sum(i['status'] == 'new' for i in items)
         print('%d new, %d changed -> %s' % (new_count, len(items) - new_count, target))
-    export_new(new, items, os.path.join(here, 'added_vehicles.txt'))  # items are English here
+    export_new(new, items, os.path.join(lists, 'added_vehicles.txt'))  # items are English here
 
 if __name__ == '__main__':
     main()
