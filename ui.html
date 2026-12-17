@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Сравнение техники</title>
+<style>
+:root{color-scheme:light dark;--line:#8884;--good:#1e8e3e;--bad:#d93025;--new:#c77d0a}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 system-ui,sans-serif;display:grid;grid-template-columns:320px 1fr;height:100vh}
+aside{border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.filters{padding:10px;display:grid;gap:6px;border-bottom:1px solid var(--line)}
+input,select{font:inherit;padding:5px;width:100%}
+#list{overflow:auto;flex:1}
+.row{display:flex;gap:8px;align-items:center;width:100%;padding:6px 10px;border:0;border-bottom:1px solid var(--line);background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.row[aria-selected=true]{background:#8883}
+.row img,.ph{width:80px;height:50px;flex:none}
+.row small{display:block;opacity:.65}
+.new{color:var(--new);font-weight:600}
+main{overflow:auto;padding:20px}
+h1{margin:0 0 4px;font-size:22px}
+h2{font-size:15px;margin:22px 0 6px}
+table{border-collapse:collapse;width:100%;max-width:900px}
+td,th{border-bottom:1px solid var(--line);padding:4px 10px 4px 0;text-align:left;vertical-align:top;overflow-wrap:anywhere}
+tr.diff td:last-child{font-weight:600}
+tr.good td:last-child{color:var(--good)}
+tr.bad td:last-child{color:var(--bad)}
+tr.good td:last-child::after{content:' ✓'}
+tr.bad td:last-child::after{content:' ✗'}
+.legend{margin:8px 0 0;opacity:.8}
+@media(max-width:700px){body{grid-template-columns:1fr;height:auto}#list{max-height:40vh}}
+</style>
+</head>
+<body>
+<aside>
+  <div class="filters">
+    <input id="q" type="search" placeholder="Поиск по названию">
+    <select id="status"><option value="">Новые и изменённые</option><option value="new">Только новые</option><option value="changed">Только изменённые</option></select>
+    <select id="nation"><option value="">Все нации</option></select>
+    <select id="level"><option value="">Все уровни</option></select>
+    <div id="count"></div>
+  </div>
+  <div id="list"></div>
+</aside>
+<main id="card"></main>
+<script>
+const DATA = /*DATA*/null;
+const $ = id => document.getElementById(id);
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; };
+let selected = null;
+
+function fill(id, values, text) {
+  values.forEach(v => { const o = el('option', text ? text(v) : v); o.value = v; $(id).append(o); });
+}
+fill('nation', [...new Set(DATA.vehicles.map(v => v.nation))].sort());
+fill('level', [...new Set(DATA.vehicles.map(v => v.level).filter(Boolean))].sort((a, b) => a - b), v => 'Уровень ' + v);
+
+function table(head, rows) {
+  const t = el('table'), h = el('tr');
+  head.forEach(x => h.append(el('th', x)));
+  t.append(h);
+  rows.forEach(([cells, cls]) => { const r = el('tr', undefined, cls || ''); cells.forEach(c => r.append(el('td', c))); t.append(r); });
+  return t;
+}
+
+const LOWER = ['Перезарядка, с', 'Сведение, с', 'Разброс на 100 м'];
+function verdict(key, a, b) {
+  if (a === b) return '';
+  if (a === undefined || b === undefined) return 'diff';
+  return 'diff ' + ((LOWER.includes(key) ? b < a : b > a) ? 'good' : 'bad');
+}
+
+function card(v) {
+  const c = $('card');
+  c.replaceChildren();
+  if (!v) { c.append(el('p', 'Ничего не найдено.')); return; }
+  c.append(el('h1', v.name));
+  c.append(el('div', [v.nation, v.level && 'уровень ' + v.level, v.status === 'new' ? 'новая машина' : 'изменена', v.tag].filter(Boolean).join(' · ')));
+  if (v.status === 'changed') c.append(el('p', '✓ зелёный: стало лучше · ✗ красный: стало хуже · без цвета: оценка неоднозначна', 'legend'));
+  c.append(el('h2', 'Основные характеристики (топовая комплектация, без экипажа)'));
+  const before = v.before || {};
+  const keys = [...new Set([...Object.keys(before), ...Object.keys(v.after)])];
+  const val = x => x === undefined ? '—' : String(x);
+  if (v.status === 'new') c.append(table(['Параметр', 'Значение'], keys.map(k => [[k, val(v.after[k])], ''])));
+  else c.append(table(['Параметр', 'Было', 'Стало'], keys.map(k => [[k, val(before[k]), val(v.after[k])], verdict(k, before[k], v.after[k])])));
+  if (v.changes.length) {
+    c.append(el('h2', 'Все изменения (' + v.changes.length + ')'));
+    c.append(table(['Параметр', 'Было', 'Стало'], v.changes.map(r => [r.slice(0, 3), 'diff ' + r[3]])));
+  }
+}
+
+function render() {
+  const q = $('q').value.toLowerCase();
+  const shown = DATA.vehicles.filter(v =>
+    (!q || (v.name + ' ' + v.tag).toLowerCase().includes(q)) &&
+    (!$('status').value || v.status === $('status').value) &&
+    (!$('nation').value || v.nation === $('nation').value) &&
+    (!$('level').value || String(v.level) === $('level').value));
+  if (!shown.includes(selected)) selected = shown[0] || null;
+  $('count').textContent = 'Машин: ' + shown.length + ' · ' + DATA.versions.join(' → ');
+  $('list').replaceChildren(...shown.map(v => {
+    const b = el('button', undefined, 'row');
+    b.setAttribute('aria-selected', v === selected);
+    if (v.icon) { const i = el('img'); i.src = v.icon; i.alt = ''; b.append(i); } else b.append(el('span', '', 'ph'));
+    const t = el('span', v.name);
+    t.append(el('small', v.nation + (v.level ? ' · ур. ' + v.level : '')));
+    t.append(el('small', v.status === 'new' ? 'новая' : 'изменений: ' + v.changes.length, v.status === 'new' ? 'new' : ''));
+    b.append(t);
+    b.onclick = () => { selected = v; const y = $('list').scrollTop; render(); $('list').scrollTop = y; };
+    return b;
+  }));
+  card(selected);
+}
+['q', 'status', 'nation', 'level'].forEach(id => $(id).addEventListener('input', render));
+render();
+</script>
+</body>
+</html>
